@@ -18,7 +18,7 @@ class Product:
         TODO Верните True если количество продукта больше или равно запрашиваемому
             и False в обратном случае
         """
-        return self.quantity >=quantity
+        return self.quantity >= quantity >= 0
 
     def buy(self, quantity):
         """
@@ -27,11 +27,8 @@ class Product:
             Если продуктов не хватает, то выбросите исключение ValueError
         """
         if not self.check_quantity(quantity):
-            raise ValueError (f"Недостаточно продуктов")
+            raise ValueError(f"Недостаточно продукта '{self.name}'. Доступно: {self.quantity}, запрошено: {quantity}")
         self.quantity -= quantity
-
-
-
 
     def __hash__(self):
         return hash(self.name + self.description)
@@ -60,7 +57,6 @@ class Cart:
         else:
             self.products[product] = buy_count
 
-
     def remove_product(self, product: Product, remove_count=None):
         """
         Метод удаления продукта из корзины.
@@ -69,11 +65,10 @@ class Cart:
         """
         if remove_count is None:
             del self.products[product]
-        elif remove_count >=self.products[product]:
+        elif remove_count >= self.products[product]:
             del self.products[product]
         else:
-            self.products[product]-=remove_count
-
+            self.products[product] -= remove_count
 
     def clear(self):
         self.products = {}
@@ -84,20 +79,20 @@ class Cart:
             total_price += product.price * quantity
         return total_price
 
-
-        raise NotImplementedError
-
     def buy(self):
         """
         Метод покупки.
         Учтите, что товаров может не хватать на складе.
         В этом случае нужно выбросить исключение ValueError
         """
+
         for product, quantity in self.products.items():
-            if product.quantity < quantity:
-                raise ValueError (f"Недостаточно товара на складе")
+            if not product.check_quantity(quantity):
+                raise ValueError(
+                    f"Недостаточно товара '{product.name}' на складе. Доступно: {product.quantity}, требуется: {quantity}")
+
+        # Списание товаров
         for product, quantity in self.products.items():
-            product.quantity -= quantity
+            product.buy(quantity)
 
-
-
+        self.clear()
