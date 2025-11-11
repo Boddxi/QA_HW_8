@@ -25,10 +25,10 @@ class TestProducts:
 
     # Проверка граничных значений для достаточного количества
     def test_product_check_quantity_1000(self, book):
-        assert book.check_quantity(1000) == True  # ровно столько, сколько есть
+        assert book.check_quantity(book.quantity) == True  # ровно столько, сколько есть
 
     def test_product_check_quantity_999(self, book):
-        assert book.check_quantity(999) == True  # на 1 меньше
+        assert book.check_quantity(book.quantity - 1) == True  # на 1 меньше
 
     def test_product_check_quantity_1(self, book):
         assert book.check_quantity(1) == True  # минимальное количество
@@ -38,10 +38,10 @@ class TestProducts:
 
     # Проверка граничных значений для недостаточного количества
     def test_product_check_quantity_1001(self, book):
-        assert book.check_quantity(1001) == False  # на 1 больше
+        assert book.check_quantity(book.quantity + 1) == False  # на 1 больше
 
     def test_product_check_quantity_9000(self, book):
-        assert book.check_quantity(9000) == False  # значительно больше
+        assert book.check_quantity(book.quantity * 2) == False  # значительно больше
 
     # Проверка успешной покупки
     def test_product_buy_success(self, journal):
@@ -51,13 +51,13 @@ class TestProducts:
 
     # Проверка покупки всего доступного количества
     def test_product_buy_all_available(self, book):
-        book.buy(1000)
+        book.buy(book.quantity)
         assert book.quantity == 0
 
     # Проверка ошибки при покупке большего количества
     def test_product_buy_more_quantity(self, journal):
         with pytest.raises(ValueError) as assert_info:
-            journal.buy(501)  # на 1 больше доступного
+            journal.buy(journal.quantity + 1)  # на 1 больше доступного
         assert "Недостаточно продукта" in str(assert_info.value)
 
 
@@ -70,16 +70,22 @@ class TestCart:
     def cart(self):
         return Cart()
 
-    # Проверка добавления продукта в корзину
+    # Проверка добавления продукта в корзину (всего количества)
     def test_add_product_to_cart(self, book, cart):
-        cart.add_product(book, 5)
-        assert cart.products[book] == 5
+        cart.add_product(book, book.quantity)
+        assert cart.products[book] == book.quantity
 
     # Проверка добавления одного продукта несколько раз
     def test_add_product_multiple_times(self, journal, cart):
         cart.add_product(journal, 5)
         cart.add_product(journal, 3)
         assert cart.products[journal] == 8
+
+    # Проверка добавления нулевого количества продукта в корзину
+    def test_add_zero_product_to_cart(self, book, cart):
+        with pytest.raises(ValueError) as exc_info:
+            cart.add_product(book, 0)
+        assert f"Количество товара должно быть положительным числом" in str(exc_info.value)
 
     # Удаляем меньше чем добавили
     def test_remove_product_partial(self, book, cart):
@@ -89,8 +95,8 @@ class TestCart:
 
     # Удаляем ровно столько, сколько добавили
     def test_remove_product_exact(self, journal, cart):
-        cart.add_product(journal, 7)
-        cart.remove_product(journal, 7)
+        cart.add_product(journal, journal.quantity)
+        cart.remove_product(journal, journal.quantity)
         assert journal not in cart.products
 
     # Удаляем больше чем добавили
@@ -138,7 +144,7 @@ class TestCart:
 
     # Покупаем весь доступный товар
     def test_buy_all_available_products(self, journal, cart):
-        cart.add_product(journal, 500)
+        cart.add_product(journal, journal.quantity)
         cart.buy()
         assert journal.quantity == 0
 
@@ -151,12 +157,15 @@ class TestCart:
 
     #  Проверяем покупку, если в корзине два товара, но не хватает количества только одного товара
     def test_buy_more_quantity_different_products(self, book, journal, cart):
-        cart.add_product(book, 49)  # достаточно
-        cart.add_product(journal, 501)  # недостаточно
+        initial_book_quantity = book.quantity
+        initial_journal_quantity = journal.quantity
+        cart.add_product(book, book.quantity)  # достаточно
+        cart.add_product(journal, journal.quantity + 1)  # недостаточно
         with pytest.raises(ValueError):
             cart.buy()
-        # Проверяем, что количество книг не изменилось
-        assert book.quantity == 1000
+        # Проверяем, что количество товаров не изменилось
+        assert book.quantity == initial_book_quantity
+        assert journal.quantity == initial_journal_quantity
 
     # Покупка, если корзина "пуста"
     def test_buy_empty_cart(self, cart):

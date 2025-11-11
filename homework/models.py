@@ -52,6 +52,9 @@ class Cart:
         Метод добавления продукта в корзину.
         Если продукт уже есть в корзине, то увеличиваем количество
         """
+        if buy_count <= 0:
+            raise ValueError("Количество товара должно быть положительным числом")
+
         if product in self.products:
             self.products[product] += buy_count
         else:
